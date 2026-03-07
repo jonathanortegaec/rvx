@@ -1,0 +1,45 @@
+<?php
+
+use App\Http\Controllers\ExcelImportController;
+use App\Http\Controllers\ProfileController;
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::get('/', function () {
+    return Inertia::render('Welcome', [
+        'canLogin' => Route::has('login'),
+        'canRegister' => Route::has('register'),
+        'laravelVersion' => Application::VERSION,
+        'phpVersion' => PHP_VERSION,
+    ]);
+});
+
+Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Dashboard stats for AJAX refresh
+    Route::get('/dashboard/stats', [\App\Http\Controllers\DashboardController::class, 'stats'])->name('dashboard.stats');
+
+    // Excel Import Routes
+    Route::post('/excel/upload-csv', [ExcelImportController::class, 'uploadCsv']);
+    Route::post('/excel/columns', [ExcelImportController::class, 'getColumns']);
+    Route::post('/excel/import', [ExcelImportController::class, 'import']);
+
+    // Assigns CRUD
+    Route::resource('assigns', \App\Http\Controllers\AssignController::class);
+
+    // Users management
+    Route::resource('users', \App\Http\Controllers\UserController::class)->only(['index','edit','update','destroy']);
+    Route::get('/excel-import', function () {
+        return Inertia::render('ExcelImport');
+    })->name('excel.import');
+});
+Route::get('/phpinfo', function () {
+    phpinfo();
+});
+require __DIR__.'/auth.php';
