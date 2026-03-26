@@ -32,12 +32,21 @@ Route::middleware('auth')->group(function () {
 
     // Assigns CRUD
     Route::resource('assigns', \App\Http\Controllers\AssignController::class);
+    Route::patch('/api/assigns/{assign}', [\App\Http\Controllers\AssignController::class, 'apiUpdate'])->name('assigns.api-update');
+    Route::put('/api/assigns/{assign}', [\App\Http\Controllers\AssignController::class, 'apiUpdate'])->name('assigns.api-update-put');
+
+    // Internal Assigns CRUD
+    Route::resource('internal-assigns', \App\Http\Controllers\InternalAssignController::class);
 
     // Users management
     Route::resource('users', \App\Http\Controllers\UserController::class)->only(['index','edit','update','destroy']);
-    Route::get('/excel-import', function () {
-        return Inertia::render('ExcelImport');
-    })->name('excel.import');
+
+    // Admin routes
+    Route::prefix('admin')->name('admin.')->group(function () {
+        // Catalogs management
+        Route::resource('catalogs', \App\Http\Controllers\CatalogController::class);
+        Route::get('/catalogs/group/{group}', [\App\Http\Controllers\CatalogController::class, 'getByGroup'])->name('catalogs.by-group');
+    });
 });
 Route::get('/phpinfo', function () {
     phpinfo();

@@ -52,7 +52,6 @@ class DashboardController extends Controller
                     'count' => $item->count
                 ];
             });
-
         return Inertia::render('Dashboard', [
             'assignsToday' => $assignsToday,
             'assignsThisMonth' => $assignsThisMonth,

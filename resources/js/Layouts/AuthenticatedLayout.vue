@@ -42,6 +42,7 @@ const showingNavigationDropdown = ref(false);
                                 <NavLink
                                     :href="route('users.index')"
                                     :active="route().current('users.index')"
+                                    v-if="$page.props.auth.user.role?.name === 'admin'"
                                 >
                                     Users
                                 </NavLink>
@@ -50,6 +51,19 @@ const showingNavigationDropdown = ref(false);
                                     :active="route().current('assigns.*')"
                                 >
                                     Assigns
+                                </NavLink>
+                                <NavLink
+                                    :href="route('admin.catalogs.index')"
+                                    :active="route().current('admin.*')"
+                                >
+                                    Admin
+                                </NavLink>
+                                <NavLink
+                                    :href="route('internal-assigns.index')"
+                                    :active="route().current('internal-assigns.*')"
+                                    v-if="$page.props.auth.user.role?.name === 'admin'"
+                                >
+                                    Internal Assigns
                                 </NavLink>
                             </div>
                         </div>
@@ -157,6 +171,24 @@ const showingNavigationDropdown = ref(false);
                             :active="route().current('dashboard')"
                         >
                             Dashboard
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            :href="route('users.index')"
+                            :active="route().current('users.index')"
+                        >
+                            Users
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            :href="route('assigns.index')"
+                            :active="route().current('assigns.*')"
+                        >
+                            Assigns
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            :href="route('admin.catalogs.index')"
+                            :active="route().current('admin.*')"
+                        >
+                            Admin
                         </ResponsiveNavLink>
                     </div>
 

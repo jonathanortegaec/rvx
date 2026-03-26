@@ -20,6 +20,12 @@ class AdminUserSeeder extends Seeder
             ['description' => 'Administrator role']
         );
 
+        // Create delivery role
+        $deliveryRole = Role::firstOrCreate(
+            ['name' => 'delivery'],
+            ['description' => 'Delivery role']
+        );
+
         // Create admin user
         User::firstOrCreate(
             ['email' => 'admin@magawb.com'],
@@ -27,6 +33,25 @@ class AdminUserSeeder extends Seeder
                 'name' => 'admin',
                 'password' => bcrypt('12345'),
                 'role_id' => $adminRole->id,
+            ]
+        );
+
+        // Create delivery users
+        User::firstOrCreate(
+            ['email' => 'delivery1@magawb.com'],
+            [
+                'name' => 'Delivery User 1',
+                'password' => bcrypt('12345'),
+                'role_id' => $deliveryRole->id,
+            ]
+        );
+
+        User::firstOrCreate(
+            ['email' => 'delivery2@magawb.com'],
+            [
+                'name' => 'Delivery User 2',
+                'password' => bcrypt('12345'),
+                'role_id' => $deliveryRole->id,
             ]
         );
     }

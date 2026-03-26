@@ -61,9 +61,9 @@ class Assign extends Model
         return [
             'complete_time' => 'datetime',
             'sync_time' => 'datetime',
-            'plan_delivery_date' => 'date',
+            'plan_delivery_date' => 'date:Y-m-d',
             'mis_sort_time' => 'datetime',
-            'delivery_assign_date' => 'date',
+            'delivery_assign_date' => 'date:Y-m-d',
             'weight' => 'decimal:2',
             'price' => 'decimal:2',
             'dsp_adjust' => 'decimal:2',

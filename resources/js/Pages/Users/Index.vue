@@ -13,6 +13,7 @@
                 <tr>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
                   <th class="px-6 py-3"></th>
                 </tr>
               </thead>
@@ -20,8 +21,10 @@
                 <tr v-for="user in users.data" :key="user.id">
                   <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ user.name }}</td>
                   <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ user.email }}</td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ user.role?.name }}</td>
                   <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <Link :href="route('users.edit', user.id)" class="text-indigo-600 hover:text-indigo-900">Edit</Link>
+                    <button v-if="$page.props.auth.user.role?.name === 'admin'" @click="deleteUser(user)" class="ml-4 text-red-600 hover:text-red-900">Delete</button>
                   </td>
                 </tr>
               </tbody>
@@ -36,8 +39,15 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Link } from '@inertiajs/vue3';
+import { Inertia } from '@inertiajs/inertia';
 
 const props = defineProps({
   users: Object,
 });
+
+function deleteUser(user) {
+  if (confirm(`Are you sure you want to delete ${user.name}?`)) {
+    Inertia.delete(route('users.destroy', user.id));
+  }
+}
 </script>

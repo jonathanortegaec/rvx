@@ -17,6 +17,20 @@
                 <label class="block text-gray-700 text-sm font-bold mb-2">Email</label>
                 <input v-model="form.email" type="email" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" required />
               </div>
+              <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2">Role</label>
+                <select v-model="form.role_id" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" required>
+                  <option v-for="role in roles" :key="role.id" :value="role.id">{{ role.name }}</option>
+                </select>
+              </div>
+              <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2">Password (leave blank to keep current)</label>
+                <input v-model="form.password" type="password" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" />
+              </div>
+              <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2">Confirm Password</label>
+                <input v-model="form.password_confirmation" type="password" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" />
+              </div>
               <div class="flex space-x-3">
                 <button type="submit" class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded">Update</button>
                 <Link href="/users" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded">Cancel</Link>
@@ -37,11 +51,15 @@ import { Link } from '@inertiajs/vue3';
 
 const props = defineProps({
   user: Object,
+  roles: Array,
 });
 
 const form = reactive({
   name: props.user.name,
   email: props.user.email,
+  role_id: props.user.role_id,
+  password: '',
+  password_confirmation: '',
 });
 
 function submit() {

@@ -50,6 +50,7 @@ return new class extends Migration
             $table->text('note')->nullable();
             $table->decimal('confirm_rate', 10, 2)->nullable();
             $table->foreignId('delivery_id')->nullable()->constrained('users')->onDelete('set null');
+            $table->string('internal_status')->default('pending'); // pending, completed, cancelled
             $table->timestamps();
         });
     }
