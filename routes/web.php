@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ExcelImportController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -37,6 +38,10 @@ Route::middleware('auth')->group(function () {
 
     // Internal Assigns CRUD
     Route::resource('internal-assigns', \App\Http\Controllers\InternalAssignController::class);
+
+    // Reports
+    Route::get('/reports/payments', [ReportController::class, 'payments'])->name('reports.payments');
+    Route::get('/reports/payments/export', [ReportController::class, 'exportPayments'])->name('reports.payments.export');
 
     // Users management
     Route::resource('users', \App\Http\Controllers\UserController::class)->only(['index','edit','update','destroy']);
