@@ -73,6 +73,67 @@ class PaymentsReportTest extends TestCase
         );
     }
 
+    public function test_payments_report_price_uses_confirm_rate_when_available(): void
+    {
+        $user = User::factory()->create();
+        $delivery = User::factory()->create(['name' => 'Delivery Confirm']);
+
+        Assign::create([
+            'route' => 'R-400',
+            'plan_delivery_date' => '2026-03-30',
+            'customer_account_code' => 'AC-20',
+            'status' => 'delivered',
+            'price' => 5.00,
+            'confirm_rate' => 12.75,
+            'delivery_id' => $delivery->id,
+            'internal_status' => 'assigned',
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->get(route('reports.payments', [
+                'delivery_date_from' => '2026-03-30',
+                'delivery_date_to' => '2026-03-30',
+            ]));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Reports/Payments')
+            ->where('totals.price', 12.75)
+            ->where('reportRows.0.price', 12.75)
+        );
+    }
+
+    public function test_payments_report_applies_missed_package_discount(): void
+    {
+        $user = User::factory()->create();
+        $delivery = User::factory()->create(['name' => 'Delivery Missed']);
+
+        Assign::create([
+            'route' => 'R-500',
+            'plan_delivery_date' => '2026-03-30',
+            'customer_account_code' => 'AC-30',
+            'status' => 'missed',
+            'price' => 100.00,
+            'delivery_id' => $delivery->id,
+            'internal_status' => 'assigned',
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->get(route('reports.payments', [
+                'delivery_date_from' => '2026-03-30',
+                'delivery_date_to' => '2026-03-30',
+            ]));
+
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Reports/Payments')
+            ->where('totals.price', -65)
+            ->where('reportRows.0.price', -65)
+        );
+    }
+
     public function test_payments_report_excel_can_be_downloaded_with_filters(): void
     {
         $user = User::factory()->create();

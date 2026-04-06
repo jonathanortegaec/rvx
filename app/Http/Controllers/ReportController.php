@@ -25,12 +25,6 @@ class ReportController extends Controller
                 'delivery_date_to' => $filters['delivery_date_to'] ?? '',
                 'delivery_id' => isset($filters['delivery_id']) ? (string) $filters['delivery_id'] : '',
             ],
-            'routeOptions' => Assign::query()
-                ->whereNotNull('route')
-                ->distinct()
-                ->orderBy('route')
-                ->pluck('route')
-                ->values(),
             'deliveryUsers' => User::query()
                 ->where(function ($query) {
                     $query->whereHas('role', fn ($roleQuery) => $roleQuery->where('name', 'delivery'))
@@ -83,7 +77,13 @@ class ReportController extends Controller
 
     private function getPaymentsReportRows(array $filters): Collection
     {
-        $priceExpression = 'COALESCE(assigns.final_price, assigns.price, 0)';
+        $priceExpression = "COALESCE(
+            CASE WHEN assigns.status = 'missed' THEN -65 END,
+            assigns.confirm_rate,
+            assigns.final_price,
+            assigns.price,
+            0
+        )";
 
         return Assign::query()
             ->whereNotNull('assigns.plan_delivery_date')
@@ -99,11 +99,16 @@ class ReportController extends Controller
                 assigns.customer_account_code as account_code,
                 assigns.status
             ")
+            ->join('users as delivery', 'assigns.delivery_id', '=', 'delivery.id')
+            ->addSelect('delivery.name as delivery_name')
+            ->groupBy('assigns.plan_delivery_date', 'assigns.route', 'assigns.customer_account_code', 'assigns.status')
+            ->where('internal_status', 'assigned')
             ->groupByRaw("
                 assigns.plan_delivery_date,
                 assigns.route,
                 assigns.customer_account_code,
                 assigns.status,
+                delivery.name,
                 {$priceExpression}
             ")
             ->orderBy('assigns.plan_delivery_date', 'desc')
@@ -113,6 +118,9 @@ class ReportController extends Controller
             ->map(fn ($row) => [
                 'date' => $row->date,
                 'route' => $row->route,
+                'delivery' => [
+                    'name' => $row->delivery_name,
+                ],
                 'assigns_count' => (int) $row->assigns_count,
                 'price' => (float) $row->price,
                 'account_code' => $row->account_code,

@@ -1,7 +1,12 @@
 <template>
   <AuthenticatedLayout>
     <template #header>
-      <h2 class="font-semibold text-xl text-gray-800 leading-tight">Users</h2>
+      <div class="flex justify-between items-center">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">Users</h2>
+        <Link v-if="$page.props.auth.user.role?.name === 'admin'" href="/users/create" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
+          Create User
+        </Link>
+      </div>
     </template>
 
     <div class="py-12">

@@ -48,6 +48,7 @@ class InternalAssignController extends Controller
             'route' => 'required|string',
             'sequences' => 'required|string',
             'missing_packages' => 'nullable|string',
+            'missed_packages' => 'nullable|string',
             'refund_sequences' => 'nullable|string',
             'status' => 'required|in:pending,completed,cancelled',
             'notes' => 'nullable|string',
@@ -59,7 +60,14 @@ class InternalAssignController extends Controller
         $refundSequencesInput = $request->refund_sequences;
 
         $service_assigns = new Assigns();
-        $service_assigns->process($date, $sequencesInput, $user, $request->route, $request->missing_packages);
+        $service_assigns->process(
+            $date,
+            $sequencesInput,
+            $user,
+            $request->route,
+            $request->missing_packages,
+            $request->missed_packages
+        );
 
         $refundSequences = $service_assigns->parseSequences($refundSequencesInput);
         $service_assigns->updateRefundStatus($date, $request->route, $refundSequences);
@@ -70,6 +78,7 @@ class InternalAssignController extends Controller
             'route' => $request->route,
             'sequences' => $sequencesInput,
             'missing_packages' => $request->missing_packages,
+            'missed_packages' => $request->missed_packages,
             'refund_sequences' => $refundSequencesInput,
             'driver_name' => $user->name,
             'status' => $request->status,
@@ -109,6 +118,7 @@ class InternalAssignController extends Controller
             'route' => 'required|string',
             'sequences' => 'required|string',
             'missing_packages' => 'nullable|string',
+            'missed_packages' => 'nullable|string',
             'refund_sequences' => 'nullable|string',
             'status' => 'required|in:pending,completed,cancelled',
             'notes' => 'nullable|string',
@@ -133,6 +143,8 @@ class InternalAssignController extends Controller
         $oldDate = $internalAssign->plan_delivery_date;
         $oldRefundSeq = $service_assigns->parseSequences($internalAssign->refund_sequences);
         $newRefundSeq = $service_assigns->parseSequences($refundSequencesInput);
+        $oldMissedSeq = $service_assigns->parseSequences($internalAssign->missed_packages);
+        $newMissedSeq = $service_assigns->parseSequences($request->missed_packages);
 
         // Revert refund status on removed sequences or changed route/date
         $refundToReassign = [];
@@ -147,12 +159,26 @@ class InternalAssignController extends Controller
         $refundToSet = array_diff($newRefundSeq, $oldRefundSeq);
         $service_assigns->updateRefundStatus($date, $request->route, $refundToSet, []);
 
+        // Revert missed status on removed sequences or changed route/date
+        $missedToReassign = [];
+        if ($oldDate !== $date || $oldRoute !== $request->route) {
+            $missedToReassign = $oldMissedSeq;
+        } else {
+            $missedToReassign = array_diff($oldMissedSeq, $newMissedSeq);
+        }
+        $service_assigns->updateMissedStatus($oldDate, $oldRoute, [], $missedToReassign);
+
+        // Apply updated missed status on new selections
+        $missedToSet = array_diff($newMissedSeq, $oldMissedSeq);
+        $service_assigns->updateMissedStatus($date, $request->route, $missedToSet, []);
+
         $internalAssign->update([
             'user_id' => $request->user_id,
             'plan_delivery_date' => $date,
             'route' => $request->route,
             'sequences' => $sequencesInput,
             'missing_packages' => $request->missing_packages,
+            'missed_packages' => $request->missed_packages,
             'refund_sequences' => $refundSequencesInput,
             'driver_name' => $user->name,
             'status' => $request->status,
@@ -160,7 +186,14 @@ class InternalAssignController extends Controller
         ]);
 
         // Update Assign records if date/sequences changed
-        $service_assigns->process($date, $sequencesInput, $user, $request->route, $request->missing_packages);
+        $service_assigns->process(
+            $date,
+            $sequencesInput,
+            $user,
+            $request->route,
+            $request->missing_packages,
+            $request->missed_packages
+        );
 
         return redirect()->route('internal-assigns.index')->with('success', 'Assignment updated successfully');
     }

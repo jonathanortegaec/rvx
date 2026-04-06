@@ -87,7 +87,7 @@
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ assign.route }}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ assign.customer_account_code }}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ assign.delivery.name }}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ assign.delivery_name }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ assign.driver_name }}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ assign.delivery_assign_date }}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ assign.plan_delivery_date }}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${{ Number(assign.price).toFixed(2) }}</td>

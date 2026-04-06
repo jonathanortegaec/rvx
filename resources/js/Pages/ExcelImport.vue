@@ -137,8 +137,8 @@
                   </table>
                 </div>
 
-                <div class="flex space-x-3">
-                  <button @click="step = 2" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded">
+                <div class="flex space-x-3 items-center">
+                  <button @click="step = 2" :disabled="importingData" class="bg-gray-300 hover:bg-gray-400 disabled:opacity-50 text-gray-800 font-bold py-2 px-4 rounded">
                     Back
                   </button>
                   <button @click="importData" :disabled="!canImport || importingData" class="bg-green-500 hover:bg-green-700 disabled:bg-gray-400 text-white font-bold py-2 px-4 rounded flex items-center">
@@ -149,6 +149,24 @@
                     {{ importingData ? 'Importing...' : 'Import Data' }}
                   </button>
                 </div>
+
+                <!-- Barra de progreso — visible solo mientras procesa -->
+                <div v-if="importingData" class="mt-4 space-y-2">
+                  <div class="flex justify-between text-sm text-gray-600">
+                    <span>{{ importStatusMsg }}</span>
+                    <span>{{ importProgress }}%</span>
+                  </div>
+                  <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div
+                      class="bg-green-500 h-2.5 rounded-full transition-all duration-500"
+                      :style="{ width: importProgress + '%' }"
+                    ></div>
+                  </div>
+                  <p class="text-xs text-gray-400">
+                    Puedes dejar esta pantalla abierta. El proceso continúa en el servidor.
+                  </p>
+                </div>
+
               </div>
             </template>
 
@@ -182,8 +200,8 @@
                         </svg>
                       </div>
                       <div class="ml-3">
-                        <p class="text-sm font-medium text-red-800">Import errors</p>
-                        <ul class="text-sm text-red-700 list-disc list-inside">
+                        <p class="text-sm font-medium text-red-800">Import errors ({{ importResults.errors.length }})</p>
+                        <ul class="text-sm text-red-700 list-disc list-inside max-h-40 overflow-y-auto">
                           <li v-for="error in importResults.errors" :key="error">{{ error }}</li>
                         </ul>
                       </div>
@@ -209,59 +227,63 @@ import { ref, computed } from 'vue'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import * as XLSX from 'xlsx'
 
-const step = ref(1)
-const uploadedFile = ref(null)
-const sheets = ref([])
-const selectedSheet = ref('')
-const csvPath = ref('')
-const excelColumns = ref([])
-const sampleData = ref([])
-const mapping = ref({})
-const importResults = ref(null)
+const step            = ref(1)
+const uploadedFile    = ref(null)
+const sheets          = ref([])
+const selectedSheet   = ref('')
+const csvPath         = ref('')
+const excelColumns    = ref([])
+const sampleData      = ref([])
+const mapping         = ref({})
+const importResults   = ref(null)
 
 // Loading states
-const uploadingFile = ref(false)
-const convertingToCsv = ref(false)
-const loadingColumns = ref(false)
-const importingData = ref(false)
+const uploadingFile    = ref(false)
+const convertingToCsv  = ref(false)
+const loadingColumns   = ref(false)
+const importingData    = ref(false)
+
+// Progress del job
+const importProgress   = ref(0)
+const importStatusMsg  = ref('')
 
 const databaseFields = [
-  { key: 'route', label: 'Route', required: true },
-  { key: 'sequence', label: 'Sequence', required: false },
-  { key: 'address', label: 'Address', required: false },
-  { key: 'unit', label: 'Unit', required: false },
-  { key: 'zip_code', label: 'Zip Code', required: false },
-  { key: 'tracking_no', label: 'Tracking No', required: false },
-  { key: 'status', label: 'Status', required: false },
-  { key: 'final_status', label: 'Final Status', required: false },
-  { key: 'complete_time', label: 'Complete Time', required: false },
-  { key: 'weight', label: 'Weight', required: false },
-  { key: 'weight_type', label: 'Weight Type', required: false },
-  { key: 'courier_code', label: 'Courier Code', required: false },
-  { key: 'fleet_name', label: 'Fleet Name', required: false },
-  { key: 'driver_name', label: 'Driver Name', required: true },
-  { key: 'customer_account_id', label: 'Customer Account ID', required: false },
-  { key: 'customer_account_code', label: 'Customer Account Code', required: false },
-  { key: 'sync_time', label: 'Sync Time', required: false },
-  { key: 'plan_delivery_date', label: 'Plan Delivery Date', required: false },
-  { key: 'mis_sort_route', label: 'Mis-sort Route', required: false },
-  { key: 'mis_sort_driver', label: 'Mis-sort Driver', required: false },
-  { key: 'mis_sort_fleet', label: 'Mis-sort Fleet', required: false },
-  { key: 'mis_sort_time', label: 'Mis-sort Time', required: false },
-  { key: 'geo_location', label: 'Geo Location', required: false },
-  { key: 'payment_types', label: 'Payment Types', required: false },
-  { key: 'refine_status', label: 'Refine Status', required: false },
-  { key: 'price', label: 'Price', required: false },
-  { key: 'same_address_deduction_zone', label: 'Same Address Deduction Zone', required: false },
-  { key: 'route_name', label: 'Route Name', required: false },
-  { key: 'delivery_assign_date', label: 'Delivery Assign Date', required: false },
-  { key: 'refine_address', label: 'Refine Address', required: false },
-  { key: 'dsp_adjust', label: 'DSP Adjust', required: false },
-  { key: 'same_address_price_adjust', label: 'Same Address Price Adjust', required: false },
-  { key: 'route_price_adjust', label: 'Route Price Adjust', required: false },
-  { key: 'final_price', label: 'Final Price', required: false },
-  { key: 'note', label: 'Note', required: false },
-  { key: 'confirm_rate', label: 'Confirm Rate', required: false },
+  { key: 'route',                      label: 'Route',                       required: true  },
+  { key: 'sequence',                   label: 'Sequence',                    required: false },
+  { key: 'address',                    label: 'Address',                     required: false },
+  { key: 'unit',                       label: 'Unit',                        required: false },
+  { key: 'zip_code',                   label: 'Zip Code',                    required: false },
+  { key: 'tracking_no',                label: 'Tracking No',                 required: false },
+  { key: 'status',                     label: 'Status',                      required: false },
+  { key: 'final_status',               label: 'Final Status',                required: false },
+  { key: 'complete_time',              label: 'Complete Time',               required: false },
+  { key: 'weight',                     label: 'Weight',                      required: false },
+  { key: 'weight_type',                label: 'Weight Type',                 required: false },
+  { key: 'courier_code',               label: 'Courier Code',                required: false },
+  { key: 'fleet_name',                 label: 'Fleet Name',                  required: false },
+  { key: 'driver_name',                label: 'Driver Name',                 required: true  },
+  { key: 'customer_account_id',        label: 'Customer Account ID',         required: false },
+  { key: 'customer_account_code',      label: 'Customer Account Code',       required: false },
+  { key: 'sync_time',                  label: 'Sync Time',                   required: false },
+  { key: 'plan_delivery_date',         label: 'Plan Delivery Date',          required: false },
+  { key: 'mis_sort_route',             label: 'Mis-sort Route',              required: false },
+  { key: 'mis_sort_driver',            label: 'Mis-sort Driver',             required: false },
+  { key: 'mis_sort_fleet',             label: 'Mis-sort Fleet',              required: false },
+  { key: 'mis_sort_time',              label: 'Mis-sort Time',               required: false },
+  { key: 'geo_location',               label: 'Geo Location',                required: false },
+  { key: 'payment_types',              label: 'Payment Types',               required: false },
+  { key: 'refine_status',              label: 'Refine Status',               required: false },
+  { key: 'price',                      label: 'Price',                       required: false },
+  { key: 'same_address_deduction_zone',label: 'Same Address Deduction Zone', required: false },
+  { key: 'route_name',                 label: 'Route Name',                  required: false },
+  { key: 'delivery_assign_date',       label: 'Delivery Assign Date',        required: false },
+  { key: 'refine_address',             label: 'Refine Address',              required: false },
+  { key: 'dsp_adjust',                 label: 'DSP Adjust',                  required: false },
+  { key: 'same_address_price_adjust',  label: 'Same Address Price Adjust',   required: false },
+  { key: 'route_price_adjust',         label: 'Route Price Adjust',          required: false },
+  { key: 'final_price',                label: 'Final Price',                 required: false },
+  { key: 'note',                       label: 'Note',                        required: false },
+  { key: 'confirm_rate',               label: 'Confirm Rate',                required: false },
 ]
 
 const canImport = computed(() => {
@@ -273,18 +295,15 @@ const handleFileUpload = async (event) => {
   if (!file) return
 
   uploadingFile.value = true
-  
+
   try {
     const arrayBuffer = await file.arrayBuffer()
-    const workbook = XLSX.read(arrayBuffer, { type: 'array' })
-    
-    // Extract sheet names
-    sheets.value = workbook.SheetNames
-    uploadedFile.value = file
-    
-    // Store the workbook for later use
+    const workbook    = XLSX.read(arrayBuffer, { type: 'array' })
+
+    sheets.value        = workbook.SheetNames
+    uploadedFile.value  = file
     window.excelWorkbook = workbook
-    
+
     step.value = 2
   } catch (error) {
     console.error('File read failed:', error)
@@ -301,31 +320,23 @@ const convertToCsv = async () => {
   }
 
   convertingToCsv.value = true
-  
+
   try {
-    const workbook = window.excelWorkbook
+    const workbook  = window.excelWorkbook
     const worksheet = workbook.Sheets[selectedSheet.value]
-    
-    if (!worksheet) {
-      throw new Error('Sheet not found')
-    }
-    
-    // Convert sheet to CSV format
-    const csv = XLSX.utils.sheet_to_csv(worksheet)
-    
-    // Upload CSV to backend for storage
+
+    if (!worksheet) throw new Error('Sheet not found')
+
+    const csv     = XLSX.utils.sheet_to_csv(worksheet)
     const formData = new FormData()
-    const csvFile = new File([csv], 'import.csv', { type: 'text/csv' })
-    formData.append('csv', csvFile)
-    
+    formData.append('csv', new File([csv], 'import.csv', { type: 'text/csv' }))
+
     const csrf = document.querySelector('meta[name="csrf-token"]').content
-    
+
     const response = await fetch('/excel/upload-csv', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: {
-        'X-CSRF-TOKEN': csrf,
-      },
+      headers: { 'X-CSRF-TOKEN': csrf },
       body: formData
     })
 
@@ -338,10 +349,9 @@ const convertToCsv = async () => {
       throw new Error(`HTTP error! status: ${response.status}`)
     }
 
-    const data = await response.json()
-    csvPath.value = data.csv_path
-    
-    // Now load the columns from the CSV
+    const data      = await response.json()
+    csvPath.value   = data.csv_path
+
     await loadColumns()
   } catch (error) {
     console.error('CSV conversion failed:', error)
@@ -361,9 +371,7 @@ const loadColumns = async () => {
         'Content-Type': 'application/json',
         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
       },
-      body: JSON.stringify({
-        csv_path: csvPath.value
-      })
+      body: JSON.stringify({ csv_path: csvPath.value })
     })
 
     if (!response.ok) {
@@ -375,13 +383,15 @@ const loadColumns = async () => {
       throw new Error(`HTTP error! status: ${response.status}`)
     }
 
-    const data = await response.json()
+    const data       = await response.json()
     excelColumns.value = data.columns
-    sampleData.value = data.sample_data
+    sampleData.value   = data.sample_data
 
+    // Auto-mapear columnas que coincidan con los campos de BD
     databaseFields.forEach(field => {
       const matchingColumn = excelColumns.value.find(col =>
-        col.toLowerCase().replace(/[^a-zA-Z0-9]/g, '') === field.key.toLowerCase().replace(/[^a-zA-Z0-9]/g, '')      )
+        col.toLowerCase().replace(/[^a-zA-Z0-9]/g, '') === field.key.toLowerCase().replace(/[^a-zA-Z0-9]/g, '')
+      )
       if (matchingColumn) {
         mapping.value[field.key] = matchingColumn
       }
@@ -402,18 +412,24 @@ const loadColumns = async () => {
 }
 
 const importData = async () => {
-  importingData.value = true
+  importingData.value   = true
+  importProgress.value  = 0
+  importStatusMsg.value = 'Enviando al servidor...'
+
   try {
+    const csrf = document.querySelector('meta[name="csrf-token"]').content
+
+    // POST que responde inmediato con import_id (202)
     const response = await fetch('/excel/import', {
       method: 'POST',
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+        'X-CSRF-TOKEN': csrf
       },
       body: JSON.stringify({
         csv_path: csvPath.value,
-        mapping: mapping.value
+        mapping:  mapping.value
       })
     })
 
@@ -426,9 +442,12 @@ const importData = async () => {
       throw new Error(`HTTP error! status: ${response.status}`)
     }
 
-    const data = await response.json()
-    importResults.value = data
-    step.value = 4
+    const { import_id } = await response.json()
+    importStatusMsg.value = 'Procesando en background...'
+
+    // Polling hasta que el job termine
+    await pollImportStatus(import_id, csrf)
+
   } catch (error) {
     console.error('Import failed:', error)
     if (error.message.includes('JSON')) {
@@ -437,9 +456,47 @@ const importData = async () => {
     } else {
       alert('Import failed. Please try again.')
     }
-  } finally {
     importingData.value = false
   }
+}
+
+const pollImportStatus = (importId, csrf) => {
+  return new Promise((resolve) => {
+    const interval = setInterval(async () => {
+      try {
+        const res  = await fetch(`/excel/import/${importId}/status`, {
+          credentials: 'include',
+          headers: { 'X-CSRF-TOKEN': csrf }
+        })
+        const data = await res.json()
+
+        importProgress.value  = data.percent ?? 0
+        importStatusMsg.value = data.message ?? 'Procesando...'
+
+        if (data.status === 'completed') {
+          clearInterval(interval)
+          importResults.value  = data
+          importingData.value  = false
+          importProgress.value = 100
+          step.value           = 4
+          resolve()
+        }
+
+        if (data.status === 'failed') {
+          clearInterval(interval)
+          importingData.value = false
+          alert(`Error en la importación: ${data.message}`)
+          resolve()
+        }
+
+      } catch (err) {
+        clearInterval(interval)
+        importingData.value = false
+        alert('Error consultando el estado del import.')
+        resolve()
+      }
+    }, 2000)
+  })
 }
 
 const getSampleData = (fieldKey) => {
@@ -451,15 +508,17 @@ const getSampleData = (fieldKey) => {
 }
 
 const resetImport = () => {
-  step.value = 1
-  uploadedFile.value = null
-  csvPath.value = ''
-  sheets.value = []
-  selectedSheet.value = ''
-  excelColumns.value = []
-  sampleData.value = []
-  mapping.value = {}
-  importResults.value = null
-  window.excelWorkbook = null
+  step.value            = 1
+  uploadedFile.value    = null
+  csvPath.value         = ''
+  sheets.value          = []
+  selectedSheet.value   = ''
+  excelColumns.value    = []
+  sampleData.value      = []
+  mapping.value         = {}
+  importResults.value   = null
+  importProgress.value  = 0
+  importStatusMsg.value = ''
+  window.excelWorkbook  = null
 }
 </script>

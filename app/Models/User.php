@@ -54,4 +54,32 @@ class User extends Authenticatable
     {
         return $this->belongsTo(Role::class);
     }
+
+    /**
+     * Create a new user with a specified role (admin only).
+     *
+     * @param array $data User data (name, email, password)
+     * @param string|int $role Role name or role ID
+     * @return self
+     */
+    public static function createUserWithRole(array $data, string|int $role): self
+    {
+        // Get the role (by ID or name)
+        if (is_int($role)) {
+            $roleModel = Role::findOrFail($role);
+        } else {
+            $roleModel = Role::where('name', $role)->firstOrFail();
+        }
+
+        // Add role_id to the data
+        $data['role_id'] = $roleModel->id;
+
+        // Hash password if provided
+        if (isset($data['password'])) {
+            $data['password'] = bcrypt($data['password']);
+        }
+
+        // Create and return the user
+        return self::create($data);
+    }
 }

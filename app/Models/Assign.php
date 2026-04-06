@@ -49,6 +49,7 @@ class Assign extends Model
         'note',
         'confirm_rate',
         'delivery_id',
+        'internal_status',
     ];
 
     /**

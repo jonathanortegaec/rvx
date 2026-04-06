@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/excel/upload-csv', [ExcelImportController::class, 'uploadCsv']);
     Route::post('/excel/columns', [ExcelImportController::class, 'getColumns']);
     Route::post('/excel/import', [ExcelImportController::class, 'import']);
+    Route::get('/excel/import/{importId}/status',  [ExcelImportController::class, 'importStatus']);
 
     // Assigns CRUD
     Route::resource('assigns', \App\Http\Controllers\AssignController::class);
@@ -44,8 +45,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports/payments/export', [ReportController::class, 'exportPayments'])->name('reports.payments.export');
 
     // Users management
-    Route::resource('users', \App\Http\Controllers\UserController::class)->only(['index','edit','update','destroy']);
-
+    Route::resource('users', \App\Http\Controllers\UserController::class)->only(['index','create','store','edit','update','destroy']);
+    Route::get('/excel-import', function () {
+        return Inertia::render('ExcelImport');
+    })->name('excel.import');
     // Admin routes
     Route::prefix('admin')->name('admin.')->group(function () {
         // Catalogs management

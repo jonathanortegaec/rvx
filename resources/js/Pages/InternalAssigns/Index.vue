@@ -31,8 +31,10 @@
                 <tr>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Route</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sequences</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Refund Sequences</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Missed Sequences</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                   <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Notes</th>
                   <th class="px-6 py-3"></th>
@@ -42,8 +44,10 @@
                 <tr v-for="assign in internalAssigns.data" :key="assign.id">
                   <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ assign.driver_name }}</td>
                   <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ formatDate(assign.plan_delivery_date) }}</td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ assign.route }}</td>
                   <td class="px-6 py-4 text-sm text-gray-900">{{ assign.sequences }}</td>
                   <td class="px-6 py-4 text-sm text-gray-900">{{ assign.refund_sequences || '-' }}</td>
+                  <td class="px-6 py-4 text-sm text-gray-900">{{ assign.missed_packages || '-' }}</td>
                   <td class="px-6 py-4 whitespace-nowrap text-sm">
                     <span :class="statusBadge(assign.status)">{{ assign.status }}</span>
                   </td>

@@ -32,6 +32,16 @@
                 <p class="mt-2 text-gray-600 font-mono bg-red-50 p-3 rounded">{{ internalAssign.refund_sequences }}</p>
               </div>
 
+              <div class="col-span-2" v-if="internalAssign.missed_packages">
+                <h3 class="text-lg font-medium text-gray-900">Missed Packages</h3>
+                <p class="mt-2 text-gray-600 font-mono bg-yellow-50 p-3 rounded">{{ internalAssign.missed_packages }}</p>
+              </div>
+
+              <div class="col-span-2" v-if="internalAssign.missing_packages">
+                <h3 class="text-lg font-medium text-gray-900">Not scanned Packages</h3>
+                <p class="mt-2 text-gray-600 font-mono bg-gray-50 p-3 rounded">{{ internalAssign.missing_packages }}</p>
+              </div>
+
               <div>
                 <h3 class="text-lg font-medium text-gray-900">Status</h3>
                 <p class="mt-2">

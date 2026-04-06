@@ -51,7 +51,7 @@
                 </p>
               </div>
               <div class="mb-4">
-                <label class="block text-gray-700 text-sm font-bold mb-2">Missing Packages</label>
+                <label class="block text-gray-700 text-sm font-bold mb-2">Not scanned Packages</label>
                 <input
                   v-model="form.missing_packages"
                   type="text"
@@ -59,10 +59,20 @@
                   placeholder="e.g., 1,2,3 or 6-100 or 1,5-10,15"
                 />
                 <p class="text-sm text-gray-600 mt-2">
-                  Enter missing packages numbers, sequences as comma-separated values or ranges. Examples:
-                  <br />- Single sequences: 1,2,3,5,10
-                  <br />- Ranges: 1-100 (sequences 1 through 100)
-                  <br />- Mixed: 1,3,5-10,20
+                  Enter not scanned package sequences as comma-separated values or ranges. These packages will be skipped from assign creation.
+                </p>
+              </div>
+
+              <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-bold mb-2">Missed Packages</label>
+                <input
+                  v-model="form.missed_packages"
+                  type="text"
+                  class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700"
+                  placeholder="e.g., 1,2,3 or 6-100 or 1,5-10,15"
+                />
+                <p class="text-sm text-gray-600 mt-2">
+                  Enter missed package sequences as comma-separated values or ranges. These packages will be marked as <strong>missed</strong> and will apply a -65 discount per package on the payments report.
                 </p>
               </div>
 
@@ -127,6 +137,7 @@ const form = reactive({
   route: props.internalAssign.route,
   sequences: props.internalAssign.sequences,
   missing_packages: props.internalAssign.missing_packages || '',
+  missed_packages: props.internalAssign.missed_packages || '',
   refund_sequences: props.internalAssign.refund_sequences || '',
   status: props.internalAssign.status,
   notes: props.internalAssign.notes || '',

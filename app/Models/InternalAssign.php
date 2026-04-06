@@ -18,6 +18,7 @@ class InternalAssign extends Model
         'route',
         'sequences',
         'missing_packages',
+        'missed_packages',
         'refund_sequences',
         'driver_name',
         'status',

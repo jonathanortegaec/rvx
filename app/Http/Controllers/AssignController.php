@@ -32,7 +32,7 @@ class AssignController extends Controller
             $query->where('status', $request->status);
         }
 
-        $assigns = $query->orderBy('id', 'desc')->paginate(25);
+        $assigns = $query->orderBy('created_at', 'desc')->orderBy('route')->orderBy('sequence')->paginate(25)->appends($request->query());
 
         // Get assign statuses from catalog
         $assignStatuses = Catalog::byGroup('assign_status')
