@@ -26,6 +26,7 @@ const props = defineProps({
       groups: 0,
       assigns: 0,
       price: 0,
+      price_rule: 0,
     }),
   },
 });
@@ -146,7 +147,7 @@ const formatCurrency = (value) => `$${Number(value ?? 0).toFixed(2)}`;
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div class="bg-white shadow-sm sm:rounded-lg p-4">
             <p class="text-sm text-gray-500">Grouped Rows</p>
             <p class="text-2xl font-semibold text-gray-900">{{ totals.groups ?? 0 }}</p>
@@ -159,8 +160,11 @@ const formatCurrency = (value) => `$${Number(value ?? 0).toFixed(2)}`;
             <p class="text-sm text-gray-500">Total Price</p>
             <p class="text-2xl font-semibold text-gray-900">{{ formatCurrency(totals.price) }}</p>
           </div>
+          <div class="bg-white shadow-sm sm:rounded-lg p-4">
+            <p class="text-sm text-gray-500">Total Price Rule</p>
+            <p class="text-2xl font-semibold text-gray-900">{{ formatCurrency(totals.price_rule) }}</p>
+          </div>
         </div>
-
         <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
           <div class="p-6">
             <div class="overflow-x-auto">
@@ -171,32 +175,38 @@ const formatCurrency = (value) => `$${Number(value ?? 0).toFixed(2)}`;
                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Route</th>
                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Internal Driver</th>
                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigns Count</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
-                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Account Code</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Calculated Price</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Price</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Calculated Price Rule</th>
+                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Price Rule</th>
                     <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                   </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
                   <tr v-if="!reportRows.length">
-                    <td colspan="6" class="px-4 py-6 text-center text-sm text-gray-500">
+                    <td colspan="9" class="px-4 py-6 text-center text-sm text-gray-500">
                       No payment records found for the selected filters.
                     </td>
                   </tr>
-                  <tr v-for="(row, index) in reportRows" :key="`${row.date}-${row.route}-${row.account_code}-${row.status}-${index}`" class="hover:bg-gray-50">
+                  <tr v-for="(row, index) in reportRows" :key="`${row.date}-${row.route}-${row.status}-${index}`" class="hover:bg-gray-50">
                     <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ row.date || '-' }}</td>
                     <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ row.route || '-' }}</td>
                     <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ row.delivery.name || '-' }}</td>
                     <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ row.assigns_count }}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ formatCurrency(row.calculated_price) }}</td>
                     <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ formatCurrency(row.price) }}</td>
-                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ row.account_code || '-' }}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ formatCurrency(row.calculated_price_rule) }}</td>
+                    <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ formatCurrency(row.price_rule) }}</td>
                     <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">{{ row.status || '-' }}</td>
                   </tr>
                 </tbody>
                 <tfoot v-if="reportRows.length" class="bg-gray-50">
                   <tr>
-                    <td colspan="3" class="px-4 py-3 text-sm font-semibold text-gray-900">Grand Total</td>
+                    <td colspan="5" class="px-4 py-3 text-sm font-semibold text-gray-900">Grand Total</td>
                     <td class="px-4 py-3 text-sm font-semibold text-gray-900">{{ formatCurrency(totals.price) }}</td>
-                    <td colspan="2"></td>
+                    <td></td>
+                    <td class="px-4 py-3 text-sm font-semibold text-gray-900">{{ formatCurrency(totals.price_rule) }}</td>
+                    <td></td>
                   </tr>
                 </tfoot>
               </table>

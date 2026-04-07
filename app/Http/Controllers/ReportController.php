@@ -37,6 +37,7 @@ class ReportController extends Controller
                 'groups' => $reportRows->count(),
                 'assigns' => (int) $reportRows->sum('assigns_count'),
                 'price' => round((float) $reportRows->sum('price'), 2),
+                'price_rule' => round((float) $reportRows->sum('price_rule'), 2),
             ],
         ]);
     }
@@ -46,9 +47,10 @@ class ReportController extends Controller
         $filters = $this->validatedFilters($request);
         $reportRows = $this->getPaymentsReportRows($filters);
         $grandTotal = round((float) $reportRows->sum('price'), 2);
+        $grandTotalRule = round((float) $reportRows->sum('price_rule'), 2);
 
         return Excel::download(
-            new PaymentsReportExport($reportRows, $grandTotal),
+            new PaymentsReportExport($reportRows, $grandTotal, $grandTotalRule),
             'payments-report-' . now()->format('Y-m-d-His') . '.xlsx'
         );
     }
@@ -85,6 +87,28 @@ class ReportController extends Controller
             0
         )";
 
+        $priceRuleExpression = "COALESCE(
+            CASE
+                WHEN assigns.status = 'missed' THEN -65
+                WHEN assigns.route LIKE '%BDL13%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
+                WHEN assigns.route LIKE '%BDL13%' THEN 1.80
+                WHEN assigns.route LIKE '%BDL10%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
+                WHEN assigns.route LIKE '%BDL10%' THEN 1.89
+                WHEN assigns.route LIKE '%BDL8%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
+                WHEN assigns.route LIKE '%BDL8%' THEN 1.80
+                WHEN assigns.route LIKE '%BDL30%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
+                WHEN assigns.route LIKE '%BDL30%' THEN 2.00
+                WHEN assigns.route LIKE '%BDL31%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
+                WHEN assigns.route LIKE '%BDL31%' THEN 2.00
+                WHEN assigns.route LIKE '%BDL32%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
+                WHEN assigns.route LIKE '%BDL32%' THEN 2.00
+            END,
+            assigns.confirm_rate,
+            assigns.final_price,
+            assigns.price,
+            0
+        )";
+
         return Assign::query()
             ->whereNotNull('assigns.plan_delivery_date')
             ->when(!empty($filters['route']), fn ($query) => $query->where('assigns.route', $filters['route']))
@@ -95,25 +119,25 @@ class ReportController extends Controller
                 assigns.plan_delivery_date as date,
                 assigns.route,
                 COUNT(assigns.id) as assigns_count,
+                ROUND({$priceExpression}, 2) as calculated_price,
                 ROUND(SUM({$priceExpression}), 2) as price,
-                assigns.customer_account_code as account_code,
+                ROUND({$priceRuleExpression}, 2) as calculated_price_rule,
+                ROUND(SUM({$priceRuleExpression}), 2) as price_rule,
                 assigns.status
             ")
             ->join('users as delivery', 'assigns.delivery_id', '=', 'delivery.id')
             ->addSelect('delivery.name as delivery_name')
-            ->groupBy('assigns.plan_delivery_date', 'assigns.route', 'assigns.customer_account_code', 'assigns.status')
             ->where('internal_status', 'assigned')
             ->groupByRaw("
                 assigns.plan_delivery_date,
                 assigns.route,
-                assigns.customer_account_code,
                 assigns.status,
                 delivery.name,
-                {$priceExpression}
+                ROUND({$priceExpression}, 2),
+                ROUND({$priceRuleExpression}, 2)
             ")
             ->orderBy('assigns.plan_delivery_date', 'desc')
             ->orderBy('assigns.route')
-            ->orderBy('assigns.customer_account_code')
             ->get()
             ->map(fn ($row) => [
                 'date' => $row->date,
@@ -122,8 +146,10 @@ class ReportController extends Controller
                     'name' => $row->delivery_name,
                 ],
                 'assigns_count' => (int) $row->assigns_count,
+                'calculated_price' => (float) $row->calculated_price,
                 'price' => (float) $row->price,
-                'account_code' => $row->account_code,
+                'calculated_price_rule' => (float) $row->calculated_price_rule,
+                'price_rule' => (float) $row->price_rule,
                 'status' => $row->status,
             ]);
     }

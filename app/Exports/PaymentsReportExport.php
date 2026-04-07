@@ -12,6 +12,7 @@ class PaymentsReportExport implements FromCollection, WithHeadings, ShouldAutoSi
     public function __construct(
         private readonly Collection $rows,
         private readonly float $grandTotal,
+        private readonly float $grandTotalRule,
     ) {
     }
 
@@ -21,17 +22,23 @@ class PaymentsReportExport implements FromCollection, WithHeadings, ShouldAutoSi
             ->map(fn (array $row) => [
                 $row['date'],
                 $row['route'],
+                $row['delivery']['name'],
                 $row['assigns_count'],
+                $row['calculated_price'],
                 $row['price'],
-                $row['account_code'],
+                $row['calculated_price_rule'],
+                $row['price_rule'],
                 $row['status'],
             ])
             ->push([
                 'Total',
                 '',
+                '',
                 $this->rows->sum('assigns_count'),
+                '',
                 round($this->grandTotal, 2),
                 '',
+                round($this->grandTotalRule, 2),
                 '',
             ]);
     }
@@ -41,9 +48,12 @@ class PaymentsReportExport implements FromCollection, WithHeadings, ShouldAutoSi
         return [
             'Date',
             'Route',
+            'Delivery',
             'Assigns Count',
-            'Price',
-            'Account Code',
+            'Calculated Price',
+            'Total Price',
+            'Calculated Price Rule',
+            'Total Price Rule',
             'Status',
         ];
     }

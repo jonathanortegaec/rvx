@@ -25,6 +25,7 @@ class PaymentsReportTest extends TestCase
             'status' => 'delivered',
             'price' => 10.00,
             'delivery_id' => $deliveryA->id,
+            'internal_status' => 'assigned',
         ]);
 
         Assign::create([
@@ -34,6 +35,7 @@ class PaymentsReportTest extends TestCase
             'status' => 'delivered',
             'price' => 10.00,
             'delivery_id' => $deliveryA->id,
+            'internal_status' => 'assigned',
         ]);
 
         Assign::create([
@@ -43,6 +45,7 @@ class PaymentsReportTest extends TestCase
             'status' => 'pending',
             'price' => 20.00,
             'delivery_id' => $deliveryA->id,
+            'internal_status' => 'assigned',
         ]);
 
         Assign::create([
@@ -52,6 +55,7 @@ class PaymentsReportTest extends TestCase
             'status' => 'delivered',
             'price' => 15.00,
             'delivery_id' => $deliveryB->id,
+            'internal_status' => 'assigned',
         ]);
 
         $response = $this
