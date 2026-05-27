@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class InternalAssign extends Model
 {
@@ -40,5 +41,15 @@ class InternalAssign extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Package types and quantities for this internal assign.
+     */
+    public function packageTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(Catalog::class, 'internal_assign_package_type', 'internal_assign_id', 'catalog_id')
+            ->withPivot('quantity','price')
+            ->withTimestamps();
     }
 }

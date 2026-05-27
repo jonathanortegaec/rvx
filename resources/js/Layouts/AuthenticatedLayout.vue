@@ -47,12 +47,6 @@ const showingNavigationDropdown = ref(false);
                                     Users
                                 </NavLink>
                                 <NavLink
-                                    :href="route('assigns.index')"
-                                    :active="route().current('assigns.*')"
-                                >
-                                    Assigns
-                                </NavLink>
-                                <NavLink
                                     :href="route('admin.catalogs.index')"
                                     :active="route().current('admin.*')"
                                 >
@@ -63,7 +57,7 @@ const showingNavigationDropdown = ref(false);
                                     :active="route().current('internal-assigns.*')"
                                     v-if="$page.props.auth.user.role?.name === 'admin'"
                                 >
-                                    Internal Assigns
+                                    Assigns
                                 </NavLink>
                                 <Dropdown align="left" width="48">
                                     <template #trigger>

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\PaymentsReportExport;
-use App\Models\Assign;
+use App\Models\InternalAssign;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -28,7 +28,7 @@ class ReportController extends Controller
             'deliveryUsers' => User::query()
                 ->where(function ($query) {
                     $query->whereHas('role', fn ($roleQuery) => $roleQuery->where('name', 'delivery'))
-                        ->orWhereIn('id', Assign::query()->select('delivery_id')->whereNotNull('delivery_id'));
+                        ->orWhereIn('id', InternalAssign::query()->select('user_id')->whereNotNull('user_id'));
                 })
                 ->orderBy('name')
                 ->get(['id', 'name']),
@@ -79,65 +79,26 @@ class ReportController extends Controller
 
     private function getPaymentsReportRows(array $filters): Collection
     {
-        $priceExpression = "COALESCE(
-            CASE WHEN assigns.status = 'missed' THEN -65 END,
-            assigns.confirm_rate,
-            assigns.final_price,
-            assigns.price,
-            0
-        )";
-
-        $priceRuleExpression = "COALESCE(
-            CASE
-                WHEN assigns.status = 'missed' THEN -65
-                WHEN assigns.route LIKE '%BDL13%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
-                WHEN assigns.route LIKE '%BDL13%' THEN 1.80
-                WHEN assigns.route LIKE '%BDL10%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
-                WHEN assigns.route LIKE '%BDL10%' THEN 1.89
-                WHEN assigns.route LIKE '%BDL8%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
-                WHEN assigns.route LIKE '%BDL8%' THEN 1.80
-                WHEN assigns.route LIKE '%BDL30%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
-                WHEN assigns.route LIKE '%BDL30%' THEN 2.00
-                WHEN assigns.route LIKE '%BDL31%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
-                WHEN assigns.route LIKE '%BDL31%' THEN 2.00
-                WHEN assigns.route LIKE '%BDL32%' AND COALESCE(assigns.confirm_rate, assigns.final_price, assigns.price, 0) = 0.50 THEN 0.50
-                WHEN assigns.route LIKE '%BDL32%' THEN 2.00
-            END,
-            assigns.confirm_rate,
-            assigns.final_price,
-            assigns.price,
-            0
-        )";
-
-        return Assign::query()
-            ->whereNotNull('assigns.plan_delivery_date')
-            ->when(!empty($filters['route']), fn ($query) => $query->where('assigns.route', $filters['route']))
-            ->when(!empty($filters['delivery_date_from']), fn ($query) => $query->whereDate('assigns.plan_delivery_date', '>=', $filters['delivery_date_from']))
-            ->when(!empty($filters['delivery_date_to']), fn ($query) => $query->whereDate('assigns.plan_delivery_date', '<=', $filters['delivery_date_to']))
-            ->when(!empty($filters['delivery_id']), fn ($query) => $query->where('assigns.delivery_id', $filters['delivery_id']))
-            ->selectRaw("
-                assigns.plan_delivery_date as date,
-                assigns.route,
-                COUNT(assigns.id) as assigns_count,
-                ROUND({$priceExpression}, 2) as calculated_price,
-                ROUND(SUM({$priceExpression}), 2) as price,
-                ROUND({$priceRuleExpression}, 2) as calculated_price_rule,
-                ROUND(SUM({$priceRuleExpression}), 2) as price_rule,
-                assigns.status
-            ")
-            ->join('users as delivery', 'assigns.delivery_id', '=', 'delivery.id')
+        return InternalAssign::query()
+            ->leftJoin('internal_assign_package_type as iapt', 'internal_assigns.id', '=', 'iapt.internal_assign_id')
+            ->whereNotNull('internal_assigns.plan_delivery_date')
+            ->when(!empty($filters['route']), fn ($query) => $query->where('internal_assigns.route', $filters['route']))
+            ->when(!empty($filters['delivery_date_from']), fn ($query) => $query->whereDate('internal_assigns.plan_delivery_date', '>=', $filters['delivery_date_from']))
+            ->when(!empty($filters['delivery_date_to']), fn ($query) => $query->whereDate('internal_assigns.plan_delivery_date', '<=', $filters['delivery_date_to']))
+            ->when(!empty($filters['delivery_id']), fn ($query) => $query->where('internal_assigns.user_id', $filters['delivery_id']))
+            ->join('users as delivery', 'internal_assigns.user_id', '=', 'delivery.id')
+            ->selectRaw(
+                "internal_assigns.plan_delivery_date as date,\n                internal_assigns.route,\n                COUNT(DISTINCT internal_assigns.id) as assigns_count,\n                ROUND(COALESCE(SUM(iapt.quantity * iapt.price), 0), 2) as calculated_price,\n                ROUND(COALESCE(SUM(iapt.quantity * iapt.price), 0), 2) as price,\n                ROUND(COALESCE(SUM(iapt.quantity * iapt.price), 0), 2) as calculated_price_rule,\n                ROUND(COALESCE(SUM(iapt.quantity * iapt.price), 0), 2) as price_rule,\n                internal_assigns.status"
+            )
             ->addSelect('delivery.name as delivery_name')
-            ->where('internal_status', 'assigned')
-            ->groupByRaw("
-                assigns.plan_delivery_date,
-                assigns.route,
-                assigns.status,
-                delivery.name,
-                ROUND({$priceExpression}, 2),
-                ROUND({$priceRuleExpression}, 2)
-            ")
-            ->orderBy('assigns.plan_delivery_date', 'desc')
-            ->orderBy('assigns.route')
+            ->groupBy(
+                'internal_assigns.plan_delivery_date',
+                'internal_assigns.route',
+                'internal_assigns.status',
+                'delivery.name'
+            )
+            ->orderBy('internal_assigns.plan_delivery_date', 'desc')
+            ->orderBy('internal_assigns.route')
             ->get()
             ->map(fn ($row) => [
                 'date' => $row->date,

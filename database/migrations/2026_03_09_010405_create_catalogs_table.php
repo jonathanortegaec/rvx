@@ -12,19 +12,21 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('catalogs', function (Blueprint $table) {
-            $table->id();
-            $table->string('group'); // e.g., 'assign_status', 'user_roles', etc.
-            $table->string('key'); // e.g., 'NEW', 'ASSIGNED', etc.
-            $table->string('value'); // Display value
-            $table->text('description')->nullable();
-            $table->integer('sort_order')->default(0);
-            $table->boolean('is_active')->default(true);
-            $table->json('metadata')->nullable(); // For additional data
-            $table->timestamps();
+    $table->id();
 
-            $table->unique(['group', 'key']); // Ensure unique keys within groups
-            $table->index(['group', 'is_active']);
-        });
+    $table->string('group', 100);
+    $table->string('key', 100);
+    $table->string('value', 255);
+
+    $table->text('description')->nullable();
+    $table->integer('sort_order')->default(0);
+    $table->boolean('is_active')->default(true);
+    $table->json('metadata')->nullable();
+    $table->timestamps();
+
+    $table->unique(['group', 'key']);
+    $table->index(['group', 'is_active']);
+});
     }
 
     /**

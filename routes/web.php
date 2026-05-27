@@ -38,6 +38,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/api/assigns/{assign}', [\App\Http\Controllers\AssignController::class, 'apiUpdate'])->name('assigns.api-update-put');
 
     // Internal Assigns CRUD
+    Route::get('/internal-assigns/check-duplicates', [\App\Http\Controllers\InternalAssignController::class, 'checkDuplicateSequences'])->name('internal-assigns.check-duplicates');
     Route::resource('internal-assigns', \App\Http\Controllers\InternalAssignController::class);
 
     // Reports
